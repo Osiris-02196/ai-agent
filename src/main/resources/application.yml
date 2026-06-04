@@ -10,6 +10,15 @@ spring:
       chat:
         options:
           model: qwen-max
+    mcp:
+      client:
+        sse:
+          connections:
+            server1:
+              url: http://localhost:8127
+#        stdio:
+#          servers-configuration: classpath:mcp-servers.json
+        request-timeout: 20s
 server:
   port: 8124
   servlet:
@@ -33,6 +42,5 @@ knife4j:
     language: zh_cn
 logging:
   level:
-#    org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor: debug
-    org.springframework.ai: DEBUG
+    org.springframework.ai: WARN
 

@@ -1,0 +1,6 @@
+com.oxiris:yu-ai-agent:jar:0.0.1-SNAPSHOT
++- com.alibaba.cloud.ai:spring-ai-alibaba-agent-framework:jar:1.1.2.0:compile
+|  \- com.alibaba.cloud.ai:spring-ai-alibaba-graph-core:jar:1.1.2.0:compile
+\- com.alibaba.cloud.ai:spring-ai-alibaba-starter-dashscope:jar:1.1.2.0:compile
+   \- com.alibaba.cloud.ai:spring-ai-alibaba-autoconfigure-dashscope:jar:1.1.2.0:compile
+      \- com.alibaba.cloud.ai:spring-ai-alibaba-dashscope:jar:1.1.2.0:compile
