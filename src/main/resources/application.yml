@@ -12,12 +12,12 @@ spring:
           model: qwen-max
     mcp:
       client:
-        sse:
-          connections:
-            server1:
-              url: http://localhost:8127
-#        stdio:
-#          servers-configuration: classpath:mcp-servers.json
+#        sse:
+#          connections:
+#            server1:
+#              url: http://localhost:8127
+        stdio:
+          servers-configuration: classpath:mcp-servers.json
         request-timeout: 20s
 server:
   port: 8124
