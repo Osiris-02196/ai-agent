@@ -16,7 +16,6 @@
         <template v-if="msg.role === 'ai'">
           <div class="avatar ai-avatar">🤖</div>
           <div class="bubble ai-bubble">
-            <div class="sender">超级智能体</div>
             <div class="content" v-html="renderContent(msg.content)"></div>
           </div>
         </template>
@@ -30,11 +29,10 @@
         </template>
       </div>
 
-      <!-- 加载中状态 -->
-      <div v-if="loading" class="message-row ai">
+      <!-- 加载中状态（仅在首个步骤到达前显示） -->
+      <div v-if="loading && !hasSteps" class="message-row ai">
         <div class="avatar ai-avatar">🤖</div>
         <div class="bubble ai-bubble">
-          <div class="sender">超级智能体</div>
           <div class="content thinking">
             <span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
           </div>
@@ -73,6 +71,7 @@ const router = useRouter()
 const messages = ref([])
 const inputMessage = ref('')
 const loading = ref(false)
+const hasSteps = ref(false)
 const messagesRef = ref(null)
 const textareaRef = ref(null)
 let abortController = null
@@ -111,9 +110,9 @@ async function sendMessage() {
     textareaRef.value.style.height = 'auto'
   }
 
-  // 添加 AI 空消息占位
+  // 开始请求
   loading.value = true
-  messages.value.push({ role: 'ai', content: '' })
+  hasSteps.value = false
   await scrollToBottom()
 
   // 发起 SSE 请求
@@ -127,7 +126,6 @@ async function sendMessage() {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
-    let lastMessage = messages.value[messages.value.length - 1]
 
     while (true) {
       const { done, value } = await reader.read()
@@ -144,10 +142,9 @@ async function sendMessage() {
         const data = trimmed.slice(5).trim()
         if (!data || data === '[DONE]') continue
 
-        // 更新 AI 回复内容
-        if (lastMessage && lastMessage.role === 'ai') {
-          lastMessage.content += data
-        }
+        // 每个 data 事件是一个独立步骤 → 单独一个气泡
+        messages.value.push({ role: 'ai', content: data })
+        hasSteps.value = true
         await scrollToBottom()
       }
     }
@@ -156,23 +153,22 @@ async function sendMessage() {
     if (buffer.startsWith('data:')) {
       const data = buffer.slice(5).trim()
       if (data && data !== '[DONE]') {
-        const aiMsg = messages.value[messages.value.length - 1]
-        if (aiMsg && aiMsg.role === 'ai') {
-          aiMsg.content += data
-        }
+        messages.value.push({ role: 'ai', content: data })
+        hasSteps.value = true
         await scrollToBottom()
       }
     }
   } catch (err) {
     if (err.name === 'AbortError') return
     console.error('SSE 请求失败:', err)
-    const aiMsg = messages.value[messages.value.length - 1]
-    if (aiMsg && aiMsg.role === 'ai') {
-      aiMsg.content = '抱歉，连接失败，请稍后重试。'
+    // 只有尚未收到任何步骤时才显示错误气泡
+    if (!hasSteps.value) {
+      messages.value.push({ role: 'ai', content: '抱歉，连接失败，请稍后重试。' })
+      await scrollToBottom()
     }
-    await scrollToBottom()
   } finally {
     loading.value = false
+    hasSteps.value = false
     await scrollToBottom()
   }
 }
@@ -199,8 +195,7 @@ onUnmounted(() => {
   height: 100vh;
   max-width: 860px;
   margin: 0 auto;
-  background: #ffffff;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.06);
+  background: #080e20;
 }
 
 /* 顶部导航栏 */
@@ -208,26 +203,26 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   padding: 14px 20px;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(10, 14, 39, 0.92);
   gap: 12px;
   flex-shrink: 0;
 }
 
 .back-btn {
   padding: 6px 14px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px;
-  background: white;
+  background: rgba(255, 255, 255, 0.08);
   cursor: pointer;
   font-size: 14px;
-  color: #555;
+  color: #c8c8d4;
   transition: all 0.2s;
 }
 
 .back-btn:hover {
-  background: #f5f5f5;
-  border-color: #d0d0d0;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .header-info {
@@ -244,31 +239,57 @@ onUnmounted(() => {
 .header-title {
   font-size: 17px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #e0e0f0;
 }
 
-/* 消息列表 */
+/* 消息列表 — 星空背景 */
 .messages {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 20px;
+  padding: 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  background: #fafafa;
+  gap: 12px;
+  position: relative;
+  background-color: #0a0e27;
+  background-image:
+    radial-gradient(1px 1px at 5% 10%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(1px 1px at 15% 25%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1.5px 1.5px at 22% 5%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 30% 40%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 38% 70%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(2px 2px at 42% 15%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(1px 1px at 50% 60%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.5px 1.5px at 58% 30%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 65% 75%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(2px 2px at 72% 45%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 78% 82%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1.5px 1.5px at 85% 15%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 92% 55%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 8% 72%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 35% 88%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(2px 2px at 55% 92%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 68% 10%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1.5px 1.5px at 45% 50%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 25% 65%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(2px 2px at 60% 55%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(1px 1px at 12% 45%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(2.5px 2.5px at 48% 22%, rgba(255,255,255,1), transparent),
+    radial-gradient(2.5px 2.5px at 80% 65%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(2px 2px at 20% 50%, rgba(255,255,255,0.8), transparent),
+    linear-gradient(180deg, #0a0e27 0%, #12103a 40%, #0d1b3e 70%, #080e20 100%);
 }
 
 /* 消息行 */
 .message-row {
   display: flex;
-  gap: 10px;
-  max-width: 78%;
+  gap: 8px;
+  max-width: 80%;
   align-items: flex-start;
 }
 
 .message-row.user {
   align-self: flex-end;
-  flex-direction: row-reverse;
 }
 
 .message-row.ai {
@@ -277,9 +298,9 @@ onUnmounted(() => {
 
 /* 头像 */
 .avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -288,7 +309,7 @@ onUnmounted(() => {
 }
 
 .ai-avatar {
-  background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
 }
 
 .user-avatar {
@@ -297,35 +318,50 @@ onUnmounted(() => {
 
 /* 气泡 */
 .bubble {
-  padding: 12px 16px;
-  border-radius: 16px;
-  line-height: 1.65;
-  font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  line-height: 1.6;
+  font-size: 15px;
   word-break: break-word;
+  position: relative;
 }
 
 .ai-bubble {
-  background: white;
-  color: #333;
-  border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  background: rgba(100, 181, 246, 0.15);
+  backdrop-filter: blur(8px);
+  color: #bbdefb;
+  border: 1px solid rgba(100, 181, 246, 0.2);
+  border-top-left-radius: 2px;
+}
+
+.ai-bubble::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-right-color: rgba(100, 181, 246, 0.2);
+  border-left: 0;
 }
 
 .user-bubble {
-  background: #1976d2;
-  color: white;
-  border-bottom-right-radius: 4px;
+  background: #95ec69;
+  color: #1a1a1a;
+  border-top-right-radius: 2px;
 }
 
-.sender {
-  font-size: 11px;
-  color: #388e3c;
-  margin-bottom: 4px;
-  font-weight: 500;
-}
-
-.message-row.user .sender {
-  display: none;
+.user-bubble::before {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 12px;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-left-color: #95ec69;
+  border-right: 0;
 }
 
 .content {
@@ -362,8 +398,8 @@ onUnmounted(() => {
   display: flex;
   gap: 10px;
   padding: 14px 20px 20px;
-  border-top: 1px solid #f0f0f0;
-  background: white;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(10, 14, 39, 0.92);
   flex-shrink: 0;
   align-items: flex-end;
 }
@@ -371,7 +407,7 @@ onUnmounted(() => {
 textarea {
   flex: 1;
   padding: 10px 14px;
-  border: 1px solid #e0e0e0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   resize: none;
   font-size: 14px;
@@ -380,35 +416,44 @@ textarea {
   line-height: 1.5;
   max-height: 120px;
   transition: border-color 0.2s;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e0e0f0;
+}
+
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.3);
 }
 
 textarea:focus {
-  border-color: #1976d2;
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
 textarea:disabled {
-  background: #f9f9f9;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.3);
 }
 
 .send-btn {
   padding: 10px 28px;
-  background: #388e3c;
-  color: white;
-  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e0e0f0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
-  transition: background 0.2s;
+  transition: all 0.2s;
   white-space: nowrap;
 }
 
 .send-btn:hover:not(:disabled) {
-  background: #2e7d32;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .send-btn:disabled {
-  background: #c0c0c0;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.2);
+  border-color: transparent;
   cursor: not-allowed;
 }
 </style>

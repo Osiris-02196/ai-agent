@@ -44,6 +44,26 @@ function goTo(path) {
   justify-content: center;
   min-height: 100vh;
   padding: 40px 20px;
+  position: relative;
+  background-color: #0a0e27;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1.5px 1.5px at 22% 30%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 35% 8%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(2px 2px at 45% 55%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(1px 1px at 52% 72%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 60% 25%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 70% 80%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(2px 2px at 78% 40%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1px 1px at 85% 12%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 92% 60%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(2.5px 2.5px at 50% 35%, rgba(255,255,255,1), transparent),
+    radial-gradient(2px 2px at 15% 65%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1.5px 1.5px at 40% 90%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 65% 5%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(2px 2px at 25% 45%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 75% 55%, rgba(255,255,255,0.4), transparent),
+    linear-gradient(180deg, #0a0e27 0%, #12103a 40%, #0d1b3e 70%, #080e20 100%);
 }
 
 .hero {
@@ -53,13 +73,14 @@ function goTo(path) {
 
 .hero h1 {
   font-size: 36px;
-  color: #1a1a1a;
+  color: #e0e0f0;
   margin-bottom: 12px;
+  text-shadow: 0 0 40px rgba(255, 255, 255, 0.08);
 }
 
 .subtitle {
   font-size: 16px;
-  color: #888;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .app-cards {
@@ -72,20 +93,23 @@ function goTo(path) {
 .card {
   width: 340px;
   padding: 32px;
-  background: white;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: all 0.3s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  backdrop-filter: blur(12px);
 }
 
 .card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
 }
 
 .card-icon {
@@ -95,13 +119,13 @@ function goTo(path) {
 
 .card-body h2 {
   font-size: 22px;
-  color: #1a1a1a;
+  color: #e0e0f0;
   margin-bottom: 10px;
 }
 
 .card-body p {
   font-size: 14px;
-  color: #666;
+  color: rgba(255, 255, 255, 0.5);
   line-height: 1.7;
   margin-bottom: 16px;
 }
@@ -109,8 +133,9 @@ function goTo(path) {
 .card-tag {
   display: inline-block;
   padding: 4px 12px;
-  background: #e8f4fd;
-  color: #1976d2;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 20px;
   font-size: 12px;
 }
