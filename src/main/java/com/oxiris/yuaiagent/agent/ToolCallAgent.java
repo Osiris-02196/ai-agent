@@ -1,6 +1,7 @@
 package com.oxiris.yuaiagent.agent;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.oxiris.yuaiagent.agent.model.AgentState;
 import lombok.Data;
@@ -78,6 +79,7 @@ public class ToolCallAgent extends ReActAgent {
             AssistantMessage assistantMessage = chatResponse.getResult().getOutput();
             // 输出提示信息
             String result = assistantMessage.getText();
+            setLastThinkResult(result);
             List<AssistantMessage.ToolCall> toolCallList = assistantMessage.getToolCalls();
             log.info(getName() + "的思考: " + result);
             log.info(getName() + "选择了 " + toolCallList.size() + " 个工具来使用");
@@ -98,8 +100,9 @@ public class ToolCallAgent extends ReActAgent {
             }
         } catch (Exception e) {
             log.error(getName() + "的思考过程遇到了问题: " + e.getMessage());
-            getMessageList().add(
-                    new AssistantMessage("处理时遇到错误: " + e.getMessage()));
+            String errorMessage = "处理时遇到错误: " + e.getMessage();
+            setLastThinkResult(errorMessage);
+            getMessageList().add(new AssistantMessage(errorMessage));
             return false;
         }
     }
@@ -131,9 +134,11 @@ public class ToolCallAgent extends ReActAgent {
         if (terminateToolCalled) {
             setState(AgentState.FINISHED);
         }
+        if (StrUtil.isNotBlank(getLastThinkResult())) {
+            results = getLastThinkResult() + "\n" + results;
+        }
         log.info(results);
         return results;
 
     }
-
 }

@@ -127,6 +127,9 @@ async function sendMessage() {
     const decoder = new TextDecoder()
     let buffer = ''
 
+    // SSE 事件缓冲区：同一个事件内的 data: 行合并为一条消息
+    let currentEventLines = []
+
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
@@ -136,22 +139,28 @@ async function sendMessage() {
       buffer = lines.pop() || ''
 
       for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed.startsWith('data:')) continue
-
-        const data = trimmed.slice(5).trim()
-        if (!data || data === '[DONE]') continue
-
-        // 每个 data 事件是一个独立步骤 → 单独一个气泡
-        messages.value.push({ role: 'ai', content: data })
-        hasSteps.value = true
-        await scrollToBottom()
+        // 空行 = SSE 事件结束
+        if (line.trim() === '') {
+          if (currentEventLines.length > 0) {
+            const data = currentEventLines.join('\n').trim()
+            if (data && data !== '[DONE]') {
+              messages.value.push({ role: 'ai', content: data })
+              hasSteps.value = true
+              await scrollToBottom()
+            }
+            currentEventLines = []
+          }
+          continue
+        }
+        if (!line.startsWith('data:')) continue
+        // 保留 data: 后的原始内容（含前导空格），后续 join 还原
+        currentEventLines.push(line.slice(5))
       }
     }
 
-    // 处理剩余的 buffer
-    if (buffer.startsWith('data:')) {
-      const data = buffer.slice(5).trim()
+    // 处理最后一个事件（没有尾部空行的情况）
+    if (currentEventLines.length > 0) {
+      const data = currentEventLines.join('\n').trim()
       if (data && data !== '[DONE]') {
         messages.value.push({ role: 'ai', content: data })
         hasSteps.value = true

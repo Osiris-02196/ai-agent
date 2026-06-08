@@ -1,5 +1,6 @@
 package com.oxiris.yuaiagent.agent;
 
+import cn.hutool.core.util.StrUtil;
 import com.oxiris.yuaiagent.agent.model.AgentState;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -12,8 +13,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @EqualsAndHashCode(callSuper = true)
 @Data
-public abstract class ReActAgent extends BaseAgent {  
-  
+public abstract class ReActAgent extends BaseAgent {
+
+    /**
+     *  think() 阶段模型返回的文本，供 step() 输出 
+    */
+    protected String lastThinkResult;
+
     /**  
      * 处理当前状态并决定下一步行动  
      *  
@@ -27,6 +33,8 @@ public abstract class ReActAgent extends BaseAgent {
      * @return 行动执行结果  
      */  
     public abstract String act();  
+
+
   
     /**  
      * 执行单个步骤：思考和行动  
@@ -39,7 +47,10 @@ public abstract class ReActAgent extends BaseAgent {
             boolean shouldAct = think();  
             if (!shouldAct) {
                 setState(AgentState.FINISHED);
-                return "思考完成 - 无需行动";  
+                if (StrUtil.isNotBlank(lastThinkResult)) {
+                    return lastThinkResult;
+                }
+                return "思考完成，无需行动";
             }  
             return act();  
         } catch (Exception e) {  
